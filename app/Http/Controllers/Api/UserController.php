@@ -95,7 +95,7 @@ class UserController extends Controller
                 Rule::unique('users')->ignore($user?->id)->whereNull('deleted_at'),
             ],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:6'],
-            'role' => ['required', Rule::in(['admin', 'sales', 'user'])],
+            'role' => ['required', Rule::in(['admin', 'content_admin', 'sales', 'user'])],
             'normal_price_access' => ['required', 'boolean'],
             'wholesale_price_access' => ['required', 'boolean'],
         ]);
@@ -103,7 +103,7 @@ class UserController extends Controller
 
     private function normalizeAccess(array $data): array
     {
-        if (in_array($data['role'], ['admin', 'sales'], true)) {
+        if (in_array($data['role'], ['admin', 'content_admin', 'sales'], true)) {
             $data['normal_price_access'] = true;
             $data['wholesale_price_access'] = true;
         }

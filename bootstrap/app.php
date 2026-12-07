@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserCanManageContent;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Support\SystemErrorLogger;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(null);
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
+            'content' => EnsureUserCanManageContent::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

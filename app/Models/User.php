@@ -33,6 +33,17 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    public function isContentAdmin(): bool
+    {
+        return $this->role === 'content_admin';
+    }
+
+    /** Admin and Admin Content both manage categories and videos. */
+    public function canManageContent(): bool
+    {
+        return $this->isAdmin() || $this->isContentAdmin();
+    }
+
     public function isSales(): bool
     {
         return $this->role === 'sales';
@@ -41,8 +52,8 @@ class User extends Authenticatable
     public function priceAccess(): array
     {
         return [
-            'normal_price_access' => $this->isAdmin() || $this->isSales() || $this->normal_price_access,
-            'wholesale_price_access' => $this->isAdmin() || $this->isSales() || $this->wholesale_price_access,
+            'normal_price_access' => $this->canManageContent() || $this->isSales() || $this->normal_price_access,
+            'wholesale_price_access' => $this->canManageContent() || $this->isSales() || $this->wholesale_price_access,
         ];
     }
 

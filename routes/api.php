@@ -30,7 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/videos/{video}/download', [MediaController::class, 'video'])->name('videos.download');
     Route::get('/videos/{video}/cover', [MediaController::class, 'cover'])->name('videos.cover');
 
-    Route::middleware('admin')->group(function () {
+    Route::middleware('content')->group(function () {
         Route::post('/categories', [CategoryController::class, 'store']);
         Route::post('/categories/reorder', [CategoryController::class, 'reorder']);
         Route::put('/categories/{category}', [CategoryController::class, 'update']);
@@ -43,7 +43,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/videos/{video}', [VideoController::class, 'update']);
         Route::patch('/videos/{video}', [VideoController::class, 'update']);
         Route::delete('/videos/{video}', [VideoController::class, 'destroy']);
+    });
 
+    Route::middleware('admin')->group(function () {
         Route::get('/users', [UserController::class, 'index']);
         Route::post('/users', [UserController::class, 'store']);
         Route::put('/users/{user}', [UserController::class, 'update']);
