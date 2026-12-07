@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CatalogExportController;
 use App\Http\Controllers\Api\CatalogShareController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ClientErrorController;
@@ -31,6 +32,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/videos/{video}/cover', [MediaController::class, 'cover'])->name('videos.cover');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/catalog-exports', [CatalogExportController::class, 'index']);
+        Route::post('/catalog-exports', [CatalogExportController::class, 'store']);
+        Route::get('/catalog-exports/{catalogExport}', [CatalogExportController::class, 'show']);
+        Route::get('/catalog-exports/{catalogExport}/download', [CatalogExportController::class, 'download'])->name('catalog-exports.download');
         Route::post('/categories', [CategoryController::class, 'store']);
         Route::post('/categories/reorder', [CategoryController::class, 'reorder']);
         Route::put('/categories/{category}', [CategoryController::class, 'update']);

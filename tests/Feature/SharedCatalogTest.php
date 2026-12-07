@@ -15,7 +15,7 @@ class SharedCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_creates_a_24_hour_share_with_one_price(): void
+    public function test_user_creates_a_7_day_share_with_one_price(): void
     {
         $user = User::factory()->create([
             'role' => 'user',
@@ -60,7 +60,7 @@ class SharedCatalogTest extends TestCase
         $share = CatalogShareLink::firstOrFail();
         $this->assertSame('wholesale', $share->price_type);
         $this->assertSame('Pulpen', $share->search);
-        $this->assertTrue($share->expires_at->between(now()->addHours(23)->addMinutes(59), now()->addHours(24)->addMinute()));
+        $this->assertTrue($share->expires_at->between(now()->addDays(7)->subMinute(), now()->addDays(7)->addMinute()));
     }
 
     public function test_share_scope_cannot_be_widened_by_query_parameters(): void
