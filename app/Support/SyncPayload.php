@@ -36,7 +36,7 @@ final class SyncPayload
             'video_file_available' => $video->video_file_available,
             'cover_file_available' => $video->cover_file_available,
             'video_extension' => pathinfo($video->video_path, PATHINFO_EXTENSION),
-            'cover_extension' => $video->cover_path ? pathinfo($video->cover_path, PATHINFO_EXTENSION) : null,
+            'cover_extension' => $video->cover_path ? pathinfo($video->thumbnail_path ?? $video->cover_path, PATHINFO_EXTENSION) : null,
             'video_url' => route('videos.download', $video, false),
             'cover_url' => $video->cover_path && $video->cover_file_available
                 ? route('videos.cover', $video, false)

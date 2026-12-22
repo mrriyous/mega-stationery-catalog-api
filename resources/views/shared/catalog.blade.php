@@ -29,6 +29,27 @@
             <div class="empty muted">Memuat katalog…</div>
         </main>
     </div>
+    <dialog id="modal" class="modal">
+        <button id="modal-close" class="back" type="button" aria-label="Kembali">‹</button>
+        <div class="media">
+            <video controls autoplay muted playsinline loop></video>
+        </div>
+        <section class="detail">
+            <div class="row">
+                <span class="code"></span>
+                <span class="muted size"></span>
+            </div>
+            <h1 class="name"></h1>
+            <div class="price">
+                <span>Harga</span>
+                <strong></strong>
+            </div>
+            <div class="desc">
+                <h2>Deskripsi</h2>
+                <p></p>
+            </div>
+        </section>
+    </dialog>
 @endsection
 
 @push('scripts')
@@ -70,7 +91,7 @@
                     card.href = video.detail_url;
                     card.innerHTML = (video.cover_url
                         ? `<img src="${esc(video.cover_url)}" alt="">`
-                        : `<video src="${esc(video.preview_url)}" muted playsinline preload="metadata"></video>`)
+                        : `<video src="${esc(video.video_url)}" muted playsinline preload="metadata"></video>`)
                         + `
                             <span class="fade"></span>
                             <span class="info">
@@ -79,6 +100,14 @@
                                 <span class="price">${esc(video.price)}</span>
                                 ${video.description ? `<span class="desc">${esc(video.description)}</span>` : ''}
                             </span>`;
+                    card.addEventListener('click', (event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
+                            return;
+                        }
+
+                        event.preventDefault();
+                        openModal(video);
+                    });
                     grid.appendChild(card);
                 }
 
@@ -108,6 +137,47 @@
                 grid.innerHTML = '<div class="empty muted">Memuat katalog…</div>';
                 load();
             };
+        });
+
+        const modal = document.getElementById('modal');
+        const modalVideo = modal.querySelector('video');
+
+        function openModal(video, pushHistory = true) {
+            modal.querySelector('.code').textContent = video.code;
+            modal.querySelector('.size').textContent = video.size;
+            modal.querySelector('.name').textContent = video.name;
+            modal.querySelector('.price strong').textContent = video.price;
+            modal.querySelector('.desc p').textContent = video.description || 'Tidak ada deskripsi.';
+            modalVideo.src = video.video_url;
+            modal.scrollTop = 0;
+            if (! modal.open) {
+                modal.showModal();
+            }
+
+            if (pushHistory) {
+                history.pushState({ modalVideo: video }, '', video.detail_url);
+            }
+        }
+
+        function closeModal() {
+            modal.close();
+            modalVideo.removeAttribute('src');
+            modalVideo.load();
+        }
+
+        document.getElementById('modal-close').onclick = () => history.back();
+
+        modal.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            history.back();
+        });
+
+        addEventListener('popstate', (event) => {
+            if (event.state?.modalVideo) {
+                openModal(event.state.modalVideo, false);
+            } else if (modal.open) {
+                closeModal();
+            }
         });
 
         addEventListener('scroll', () => {

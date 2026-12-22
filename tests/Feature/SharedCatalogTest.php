@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\User;
 use App\Models\Video;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -40,6 +41,7 @@ class SharedCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Mega Stationery Katalog')
             ->assertSee('Pulpen')
+            ->assertSee('id="modal"', false)
             ->assertSee('css/shared.css', false);
         $this->get("/s/{$token}/videos/{$video->id}")
             ->assertOk()
@@ -54,7 +56,9 @@ class SharedCatalogTest extends TestCase
             ->assertJsonPath('data.0.id', $video->id)
             ->assertJsonPath('data.0.price', '8.000')
             ->assertJsonPath('data.0.cover_url', null)
-            ->assertJsonPath('data.0.preview_url', route('shared-catalog.media', [$token, $video]).'#t=0.5')
+            ->assertJsonPath('data.0.video_url', route('shared-catalog.media', [$token, $video]))
+            ->assertJsonPath('data.0.detail_url', route('shared-catalog.video', [$token, $video]))
+            ->assertJsonPath('data.0.size', number_format($video->video_size_bytes / 1048576, 1).' MB')
             ->assertJsonMissing(['normal_price' => '10.000']);
 
         $share = CatalogShareLink::firstOrFail();
@@ -142,5 +146,19 @@ class SharedCatalogTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $matching->id);
+    }
+
+    public function test_grid_cover_uses_thumbnail_when_available(): void
+    {
+        Storage::fake('s3');
+        Sanctum::actingAs(User::factory()->create());
+        $video = Video::factory()->create(['cover_path' => 'covers/full.jpg', 'thumbnail_path' => 'thumbnails/small.jpg']);
+        Storage::disk('s3')->put('covers/full.jpg', 'cover');
+        Storage::disk('s3')->put('thumbnails/small.jpg', 'thumbnail');
+        $token = Str::afterLast($this->postJson('/api/catalog-shares')->json('url'), '/');
+
+        $location = $this->get("/s/{$token}/videos/{$video->id}/cover")->assertRedirect()->headers->get('Location');
+
+        $this->assertStringContainsString('thumbnails/small.jpg', $location);
     }
 }

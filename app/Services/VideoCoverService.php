@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Ffmpeg;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -34,7 +35,7 @@ class VideoCoverService
             }
 
             $process = new Process([
-                $this->binary(),
+                Ffmpeg::binary(),
                 '-hide_banner', '-loglevel', 'error', '-y',
                 '-ss', '0.5', '-i', $absoluteVideoPath,
                 '-frames:v', '1', '-vf', 'scale=720:-2', '-q:v', '3',
@@ -64,20 +65,5 @@ class VideoCoverService
         }
 
         return $coverPath;
-    }
-
-    private function binary(): string
-    {
-        $configured = (string) config('media.ffmpeg_binary', 'ffmpeg');
-        if ($configured !== 'ffmpeg') {
-            return $configured;
-        }
-        foreach (['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg'] as $candidate) {
-            if (is_executable($candidate)) {
-                return $candidate;
-            }
-        }
-
-        return 'ffmpeg';
     }
 }

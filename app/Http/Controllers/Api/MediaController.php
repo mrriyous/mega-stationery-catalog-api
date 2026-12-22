@@ -26,6 +26,9 @@ class MediaController extends Controller
     public function cover(Video $video): Response
     {
         abort_unless($video->cover_path, 404);
+        if ($video->thumbnail_path && $this->media->exists($video->thumbnail_path)) {
+            return $this->media->response($video->thumbnail_path, basename($video->thumbnail_path));
+        }
         $this->ensureAvailable($video, 'cover');
 
         return $this->media->response($video->cover_path, basename($video->cover_path));

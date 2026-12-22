@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'wholesale_price',
     'video_path',
     'cover_path',
+    'thumbnail_path',
     'video_size_bytes',
     'video_file_available',
     'cover_file_available',

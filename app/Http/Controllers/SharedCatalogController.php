@@ -77,8 +77,11 @@ class SharedCatalogController extends Controller
         $share = $this->resolve($token);
         abort_unless($this->query($share)->where('videos.id', $video->id)->exists(), 404);
         abort_unless($video->cover_path, 404);
+        $path = $video->thumbnail_path && $this->mediaStorage->exists($video->thumbnail_path)
+            ? $video->thumbnail_path
+            : $video->cover_path;
 
-        return $this->mediaStorage->response($video->cover_path, basename($video->cover_path));
+        return $this->mediaStorage->response($path, basename($path));
     }
 
     public function media(string $token, Video $video): Response
@@ -124,8 +127,9 @@ class SharedCatalogController extends Controller
     {
         $price = $share->price_type === 'wholesale' ? $video->wholesale_price : $video->normal_price;
         $coverUrl = $video->cover_path ? route('shared-catalog.cover', [$token, $video]) : null;
-        $previewUrl = route('shared-catalog.media', [$token, $video]).'#t=0.5';
+        $videoUrl = route('shared-catalog.media', [$token, $video]);
         $detailUrl = route('shared-catalog.video', [$token, $video]);
+        $size = number_format($video->video_size_bytes / 1048576, 1).' MB';
 
         return [
             'id' => $video->id,
@@ -133,8 +137,9 @@ class SharedCatalogController extends Controller
             'name' => $video->product_name,
             'description' => $video->description,
             'price' => $price,
+            'size' => $size,
             'cover_url' => $coverUrl,
-            'preview_url' => $previewUrl,
+            'video_url' => $videoUrl,
             'detail_url' => $detailUrl,
         ];
     }

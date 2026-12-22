@@ -9,6 +9,7 @@ use App\Services\MediaStorageService;
 use App\Services\SyncChangeService;
 use App\Services\VideoCoverService;
 use App\Services\VideoSortService;
+use App\Services\VideoThumbnailService;
 use App\Support\SyncPayload;
 use App\Support\SystemErrorLogger;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class VideoController extends Controller
     public function __construct(
         private readonly VideoSortService $videoSorts,
         private readonly VideoCoverService $videoCovers,
+        private readonly VideoThumbnailService $videoThumbnails,
         private readonly SyncChangeService $syncChanges,
         private readonly MediaStorageService $mediaStorage,
     ) {}
@@ -75,12 +77,14 @@ class VideoController extends Controller
                 SystemErrorLogger::record($error, $request);
             }
         }
+        $thumbnailPath = $this->thumbnailFor($coverPath, $request);
         try {
-            $video = DB::transaction(function () use ($data, $videoFile, $videoPath, $coverPath) {
+            $video = DB::transaction(function () use ($data, $videoFile, $videoPath, $coverPath, $thumbnailPath) {
                 $video = Video::create([
                     ...$data,
                     'video_path' => $videoPath,
                     'cover_path' => $coverPath,
+                    'thumbnail_path' => $thumbnailPath,
                     'video_size_bytes' => $videoFile->getSize(),
                     'video_file_available' => true,
                     'cover_file_available' => $coverPath !== null,
@@ -91,7 +95,7 @@ class VideoController extends Controller
                 return $video;
             });
         } catch (\Throwable $error) {
-            $this->mediaStorage->delete([$videoPath, $coverPath]);
+            $this->mediaStorage->delete([$videoPath, $coverPath, $thumbnailPath]);
             throw $error;
         }
 
@@ -124,6 +128,7 @@ class VideoController extends Controller
         $newCoverPath = $newCover?->store('covers', 's3');
         $oldVideoPath = $video->video_path;
         $oldCoverPath = $video->cover_path;
+        $oldThumbnailPath = $video->thumbnail_path;
         $previousCategoryId = (int) $video->category_id;
         if (! $newCoverPath && ($newVideoPath || $removeCover || ! $oldCoverPath)) {
             try {
@@ -136,13 +141,16 @@ class VideoController extends Controller
                 }
             }
         }
+        $newThumbnailPath = $this->thumbnailFor($newCoverPath, $request);
 
         try {
-            $video = DB::transaction(function () use ($video, $data, $newVideo, $newVideoPath, $newCoverPath, $removeCover, $previousCategoryId) {
+            $video = DB::transaction(function () use ($video, $data, $newVideo, $newVideoPath, $newCoverPath, $newThumbnailPath, $removeCover, $previousCategoryId) {
                 $videoPath = $newVideoPath ?? $video->video_path;
                 $coverPath = $newCoverPath ?? $video->cover_path;
+                $thumbnailPath = $newCoverPath ? $newThumbnailPath : $video->thumbnail_path;
                 if ($removeCover) {
                     $coverPath = null;
+                    $thumbnailPath = null;
                 }
                 $videoSize = $newVideo?->getSize() ?? $video->video_size_bytes;
 
@@ -150,6 +158,7 @@ class VideoController extends Controller
                     ...$data,
                     'video_path' => $videoPath,
                     'cover_path' => $coverPath,
+                    'thumbnail_path' => $thumbnailPath,
                     'video_size_bytes' => $videoSize,
                     'video_file_available' => $newVideoPath ? true : $video->video_file_available,
                     'cover_file_available' => $coverPath === null
@@ -163,14 +172,14 @@ class VideoController extends Controller
                 return $video;
             });
         } catch (\Throwable $error) {
-            $this->mediaStorage->delete([$newVideoPath, $newCoverPath]);
+            $this->mediaStorage->delete([$newVideoPath, $newCoverPath, $newThumbnailPath]);
             throw $error;
         }
         if ($newVideoPath) {
             $this->mediaStorage->delete($oldVideoPath);
         }
-        if (($newCoverPath || $removeCover) && $oldCoverPath) {
-            $this->mediaStorage->delete($oldCoverPath);
+        if ($newCoverPath || $removeCover) {
+            $this->mediaStorage->delete([$oldCoverPath, $oldThumbnailPath]);
         }
 
         $payload = SyncPayload::video($video);
@@ -191,6 +200,24 @@ class VideoController extends Controller
         });
 
         return response()->json(status: 204);
+    }
+
+    /**
+     * Generate a thumbnail for a stored cover; a failure is logged and leaves the video without one.
+     */
+    private function thumbnailFor(?string $coverPath, Request $request): ?string
+    {
+        if (! $coverPath) {
+            return null;
+        }
+
+        try {
+            return $this->videoThumbnails->generate($coverPath);
+        } catch (\Throwable $error) {
+            SystemErrorLogger::record($error, $request);
+
+            return null;
+        }
     }
 
     private function validated(Request $request, ?Video $video = null): array

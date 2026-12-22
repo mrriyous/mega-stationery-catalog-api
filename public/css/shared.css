@@ -285,6 +285,27 @@ body {
     line-height: 1.5;
 }
 
+.modal {
+    width: 100%;
+    max-width: 720px;
+    height: 100%;
+    max-height: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    overflow-y: auto;
+    background: #f7f7fc;
+    color: inherit;
+}
+
+.modal::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+body:has(.modal[open]) {
+    overflow: hidden;
+}
+
 @media (min-width: 720px) {
     .page {
         box-shadow: 0 0 30px #ddd;
