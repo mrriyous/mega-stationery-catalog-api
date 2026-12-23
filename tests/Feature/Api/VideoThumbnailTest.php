@@ -125,4 +125,19 @@ class VideoThumbnailTest extends TestCase
         $this->assertSame('thumbnails/a.jpg', $selected->fresh()->thumbnail_path);
         $this->assertNull($other->fresh()->thumbnail_path);
     }
+
+    public function test_resync_publishes_cover_changes_without_touching_video_version(): void
+    {
+        $withThumbnail = Video::factory()->create(['cover_path' => 'covers/a.jpg', 'thumbnail_path' => 'thumbnails/a.jpg']);
+        $withoutThumbnail = Video::factory()->create(['cover_path' => 'covers/b.jpg', 'thumbnail_path' => null]);
+        $updatedAt = $withThumbnail->updated_at->toISOString();
+
+        $this->artisan('video-covers:resync')
+            ->expectsOutput('Published 1 cover update(s).')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('sync_changes', ['entity_type' => 'video', 'entity_id' => $withThumbnail->id, 'action' => 'upsert']);
+        $this->assertDatabaseMissing('sync_changes', ['entity_type' => 'video', 'entity_id' => $withoutThumbnail->id]);
+        $this->assertSame($updatedAt, $withThumbnail->fresh()->updated_at->toISOString());
+    }
 }
