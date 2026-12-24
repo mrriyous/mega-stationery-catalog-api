@@ -33,6 +33,7 @@ class SyncController extends Controller
             ->limit(200)
             ->get();
         $videos = Video::query()
+            ->with('images')
             ->whereIn('id', $changes->where('entity_type', 'video')->where('action', 'upsert')->pluck('entity_id'))
             ->get()
             ->keyBy('id');
@@ -69,6 +70,7 @@ class SyncController extends Controller
             'changes' => $data,
             'next_cursor' => $nextCursor,
             'has_more' => $hasMore,
+            'catalog' => SyncPayload::catalog(),
         ]);
     }
 }

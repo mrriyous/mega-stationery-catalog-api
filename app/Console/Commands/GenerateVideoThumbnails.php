@@ -29,7 +29,7 @@ class GenerateVideoThumbnails extends Command
             $query->whereNull('thumbnail_path');
         }
 
-        $query->orderBy('id')->each(function (Video $video) use ($thumbnails, $syncChanges, $media, &$generated, &$failed) {
+        $query->eachById(function (Video $video) use ($thumbnails, $syncChanges, $media, &$generated, &$failed) {
             try {
                 $oldThumbnailPath = $video->thumbnail_path;
                 $thumbnailPath = $thumbnails->generate($video->cover_path);

@@ -24,12 +24,13 @@ class VideoSortController extends Controller
         $videos = Video::query()
             ->where('videos.category_id', $category->id)
             ->leftJoinSub($sortData, 'video_sort', 'video_sort.video_id', '=', 'videos.id')
-            ->select('videos.id', 'videos.product_code', 'videos.product_name', 'videos.cover_path')
+            ->with('images')
+            ->select('videos.id', 'videos.product_code', 'videos.product_name', 'videos.cover_path', 'videos.thumbnail_path', 'videos.cover_image_id')
             ->orderByRaw('COALESCE(video_sort.video_order, 2147483647)')
             ->orderBy('videos.id')
             ->get()
             ->map(function (Video $video) {
-                $coverUrl = $video->cover_path ? route('videos.cover', $video, false) : null;
+                $coverUrl = $video->coverFiles() !== [] ? route('videos.cover', $video, false) : null;
 
                 return [
                     ...$video->only('id', 'product_code', 'product_name'),

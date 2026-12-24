@@ -31,8 +31,9 @@
     </div>
     <dialog id="modal" class="modal">
         <button id="modal-close" class="back" type="button" aria-label="Kembali">‹</button>
-        <div class="media">
-            <video controls autoplay muted playsinline loop></video>
+        <div class="carousel">
+            <div class="slides"></div>
+            <div class="dots"></div>
         </div>
         <section class="detail">
             <div class="row">
@@ -53,6 +54,7 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/shared-carousel.js?v=1.0.3') }}"></script>
     <script>
         let page = 1, loading = false, finished = false, category = '';
         const grid = document.getElementById('grid');
@@ -91,7 +93,9 @@
                     card.href = video.detail_url;
                     card.innerHTML = (video.cover_url
                         ? `<img src="${esc(video.cover_url)}" alt="">`
-                        : `<video src="${esc(video.video_url)}" muted playsinline preload="metadata"></video>`)
+                        : video.video_url
+                            ? `<video src="${esc(video.video_url)}" muted playsinline preload="metadata"></video>`
+                            : '')
                         + `
                             <span class="fade"></span>
                             <span class="info">
@@ -140,19 +144,21 @@
         });
 
         const modal = document.getElementById('modal');
-        const modalVideo = modal.querySelector('video');
+        const modalCarousel = modal.querySelector('.carousel');
+        const modalSlides = modal.querySelector('.slides');
 
         function openModal(video, pushHistory = true) {
             modal.querySelector('.code').textContent = video.code;
-            modal.querySelector('.size').textContent = video.size;
+            modal.querySelector('.size').textContent = video.size ?? '';
             modal.querySelector('.name').textContent = video.name;
             modal.querySelector('.price strong').textContent = video.price;
             modal.querySelector('.desc p').textContent = video.description || 'Tidak ada deskripsi.';
-            modalVideo.src = video.video_url;
+            renderSlides(modalSlides, video.image_urls, video.video_url);
             modal.scrollTop = 0;
             if (! modal.open) {
                 modal.showModal();
             }
+            initCarousel(modalCarousel);
 
             if (pushHistory) {
                 history.pushState({ modalVideo: video }, '', video.detail_url);
@@ -161,8 +167,11 @@
 
         function closeModal() {
             modal.close();
-            modalVideo.removeAttribute('src');
-            modalVideo.load();
+            modalSlides.querySelectorAll('video').forEach((player) => {
+                player.removeAttribute('src');
+                player.load();
+            });
+            modalSlides.innerHTML = '';
         }
 
         document.getElementById('modal-close').onclick = () => history.back();

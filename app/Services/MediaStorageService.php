@@ -26,6 +26,22 @@ class MediaStorageService
         return $this->disk()->exists($path);
     }
 
+    /**
+     * The first of the given paths that exists in storage.
+     *
+     * @param  list<string|null>  $paths
+     */
+    public function firstExisting(array $paths): ?string
+    {
+        foreach (array_filter($paths) as $path) {
+            if ($this->exists($path)) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
     public function response(string $path, string $filename, bool $download = false): RedirectResponse
     {
         abort_unless($this->disk()->exists($path), 404);

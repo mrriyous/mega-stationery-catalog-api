@@ -184,19 +184,6 @@ body {
     padding: 50px 16px;
 }
 
-.media {
-    position: relative;
-    min-height: 220px;
-    background: #000;
-}
-
-.media video {
-    display: block;
-    width: 100%;
-    max-height: 72vh;
-    background: #000;
-}
-
 .back {
     position: fixed;
     top: max(12px, env(safe-area-inset-top));
@@ -283,6 +270,105 @@ body {
 
 .page-center .muted {
     line-height: 1.5;
+}
+
+.carousel {
+    position: relative;
+    background: #000;
+}
+
+.slides {
+    display: flex;
+    cursor: grab;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.slides::-webkit-scrollbar {
+    display: none;
+}
+
+.slide {
+    flex: 0 0 100%;
+    height: min(72vh, 720px);
+    scroll-snap-align: start;
+}
+
+.slide img,
+.slide video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+.dots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    pointer-events: none;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .45);
+    box-shadow: 0 0 3px rgba(0, 0, 0, .4);
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.dot.active {
+    background: #fff;
+}
+
+.nav {
+    position: absolute;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    margin-top: -20px;
+    padding: 0 0 3px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .9);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+    color: #171154;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.nav.prev {
+    left: 10px;
+}
+
+.nav.next {
+    right: 10px;
+}
+
+.nav:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.nav[hidden] {
+    display: none;
+}
+
+@media (hover: none) {
+    .nav {
+        display: none;
+    }
 }
 
 .modal {

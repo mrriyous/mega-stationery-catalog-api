@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CatalogShareLink;
 use App\Models\Category;
 use App\Models\Video;
+use App\Models\VideoImage;
 use App\Models\VideoSortData;
 use App\Services\MediaStorageService;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,10 +64,13 @@ class SharedCatalogController extends Controller
         $price = $share->price_type === 'wholesale' ? $video->wholesale_price : $video->normal_price;
         $description = $video->description ?: 'Tidak ada deskripsi.';
 
+        $imageUrls = $this->imageUrls($video, $token);
+
         return view('shared.video', [
             'share' => $share,
             'token' => $token,
             'video' => $video,
+            'imageUrls' => $imageUrls,
             'price' => $price,
             'description' => $description,
         ]);
@@ -76,10 +80,18 @@ class SharedCatalogController extends Controller
     {
         $share = $this->resolve($token);
         abort_unless($this->query($share)->where('videos.id', $video->id)->exists(), 404);
-        abort_unless($video->cover_path, 404);
-        $path = $video->thumbnail_path && $this->mediaStorage->exists($video->thumbnail_path)
-            ? $video->thumbnail_path
-            : $video->cover_path;
+        $path = $this->mediaStorage->firstExisting($video->coverFiles());
+        abort_unless($path, 404);
+
+        return $this->mediaStorage->response($path, basename($path));
+    }
+
+    public function image(string $token, Video $video, VideoImage $image): Response
+    {
+        $share = $this->resolve($token);
+        abort_unless($this->query($share)->where('videos.id', $video->id)->exists(), 404);
+        $path = $this->mediaStorage->firstExisting([$image->display_path, $image->path]);
+        abort_unless($path, 404);
 
         return $this->mediaStorage->response($path, basename($path));
     }
@@ -88,6 +100,7 @@ class SharedCatalogController extends Controller
     {
         $share = $this->resolve($token);
         abort_unless($this->query($share)->where('videos.id', $video->id)->exists(), 404);
+        abort_unless($video->video_path, 404);
 
         return $this->mediaStorage->response($video->video_path, basename($video->video_path));
     }
@@ -107,6 +120,7 @@ class SharedCatalogController extends Controller
             ->groupBy('video_id');
 
         return Video::query()
+            ->with('images')
             ->leftJoinSub($sort, 'video_sort', 'video_sort.video_id', '=', 'videos.id')
             ->select('videos.*')
             ->when($share->category_id, fn ($query, $id) => $query->where('videos.category_id', $id))
@@ -126,10 +140,10 @@ class SharedCatalogController extends Controller
     private function videoData(Video $video, CatalogShareLink $share, string $token): array
     {
         $price = $share->price_type === 'wholesale' ? $video->wholesale_price : $video->normal_price;
-        $coverUrl = $video->cover_path ? route('shared-catalog.cover', [$token, $video]) : null;
-        $videoUrl = route('shared-catalog.media', [$token, $video]);
+        $coverUrl = $video->coverFiles() !== [] ? route('shared-catalog.cover', [$token, $video]) : null;
+        $videoUrl = $video->video_path ? route('shared-catalog.media', [$token, $video]) : null;
         $detailUrl = route('shared-catalog.video', [$token, $video]);
-        $size = number_format($video->video_size_bytes / 1048576, 1).' MB';
+        $size = $video->video_path ? number_format($video->video_size_bytes / 1048576, 1).' MB' : null;
 
         return [
             'id' => $video->id,
@@ -139,8 +153,20 @@ class SharedCatalogController extends Controller
             'price' => $price,
             'size' => $size,
             'cover_url' => $coverUrl,
+            'image_urls' => $this->imageUrls($video, $token),
             'video_url' => $videoUrl,
             'detail_url' => $detailUrl,
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function imageUrls(Video $video, string $token): array
+    {
+        return $video->images
+            ->map(fn (VideoImage $image) => route('shared-catalog.image', [$token, $video, $image]))
+            ->values()
+            ->all();
     }
 }

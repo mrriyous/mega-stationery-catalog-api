@@ -20,12 +20,12 @@ class GenerateMissingVideoCovers extends Command
     {
         $generated = 0;
         $failed = 0;
-        $query = Video::query();
+        $query = Video::query()->whereNotNull('video_path');
         if (! $this->option('force')) {
             $query->whereNull('cover_path');
         }
 
-        $query->orderBy('id')->each(function (Video $video) use ($covers, $thumbnails, $syncChanges, $media, &$generated, &$failed) {
+        $query->eachById(function (Video $video) use ($covers, $thumbnails, $syncChanges, $media, &$generated, &$failed) {
             try {
                 $oldCoverPath = $video->cover_path;
                 $oldThumbnailPath = $video->thumbnail_path;

@@ -33,6 +33,22 @@ class SyncTest extends TestCase
             ->assertJsonPath('has_more', false);
     }
 
+    public function test_sync_reports_the_size_of_the_catalog(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->travelTo('2026-12-01 08:00:00');
+        Video::factory()->count(2)->create();
+        $this->travelTo('2026-12-02 09:30:00');
+        $latest = Video::factory()->create();
+        Video::factory()->create()->delete();
+
+        foreach (['/api/sync?cursor=0', '/api/sync/bootstrap', '/api/sync/catalog'] as $url) {
+            $this->getJson($url)->assertOk()
+                ->assertJsonPath('catalog.product_count', 3)
+                ->assertJsonPath('catalog.latest_updated_at', $latest->updated_at->toISOString());
+        }
+    }
+
     public function test_returns_401_when_sync_has_no_token(): void
     {
         $this->getJson('/api/sync?cursor=0')->assertUnauthorized();

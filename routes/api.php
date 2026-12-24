@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\SyncBootstrapController;
+use App\Http\Controllers\Api\SyncCatalogController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\VideoController;
@@ -19,6 +20,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/sync', SyncController::class);
     Route::get('/sync/bootstrap', SyncBootstrapController::class);
+    Route::get('/sync/catalog', SyncCatalogController::class);
     Route::post('/catalog-shares', [CatalogShareController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/client-errors', ClientErrorController::class)->middleware('throttle:20,1');
 
@@ -29,6 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/videos/{video}', [VideoController::class, 'show']);
     Route::get('/videos/{video}/download', [MediaController::class, 'video'])->name('videos.download');
     Route::get('/videos/{video}/cover', [MediaController::class, 'cover'])->name('videos.cover');
+    Route::get('/videos/{video}/images/{image}', [MediaController::class, 'image'])->name('videos.images.show')->scopeBindings();
 
     Route::middleware('content')->group(function () {
         Route::post('/categories', [CategoryController::class, 'store']);

@@ -24,6 +24,7 @@ class SyncBootstrapController extends Controller
         $user = $request->user();
 
         $videos = Video::query()
+            ->with('images')
             ->where('id', '>', $afterVideoId)
             ->orderBy('id')
             ->limit($pageSize)
@@ -58,6 +59,7 @@ class SyncBootstrapController extends Controller
             'video_sort_data' => $videoSortData,
             'next_video_id' => $nextVideoId,
             'has_more' => $hasMore,
+            'catalog' => SyncPayload::catalog(),
         ]);
     }
 }

@@ -32,10 +32,10 @@ class AuditMediaAvailability extends Command
             &$failed,
         ): void {
             try {
-                $videoAvailable = $media->exists($video->video_path);
+                $videoAvailable = $video->video_path !== null && $media->exists($video->video_path);
                 $coverAvailable = $video->cover_path === null || $media->exists($video->cover_path);
                 $checked++;
-                if (! $videoAvailable) {
+                if (! $videoAvailable && $video->video_path !== null) {
                     $missingVideos++;
                 }
                 if (! $coverAvailable) {

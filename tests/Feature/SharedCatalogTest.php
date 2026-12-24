@@ -6,6 +6,7 @@ use App\Models\CatalogShareLink;
 use App\Models\Category;
 use App\Models\User;
 use App\Models\Video;
+use App\Models\VideoImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -160,5 +161,48 @@ class SharedCatalogTest extends TestCase
         $location = $this->get("/s/{$token}/videos/{$video->id}/cover")->assertRedirect()->headers->get('Location');
 
         $this->assertStringContainsString('thumbnails/small.jpg', $location);
+    }
+
+    public function test_product_images_are_listed_and_served_for_the_carousel(): void
+    {
+        Storage::fake('s3');
+        Sanctum::actingAs(User::factory()->create());
+        $video = Video::factory()->create();
+        $second = VideoImage::factory()->for($video)->create(['sort_order' => 1]);
+        $first = VideoImage::factory()->for($video)->create(['sort_order' => 0]);
+        $foreign = VideoImage::factory()->create();
+        Storage::disk('s3')->put($first->display_path, 'display');
+        $token = Str::afterLast($this->postJson('/api/catalog-shares')->json('url'), '/');
+
+        $this->getJson("/s/{$token}/videos")
+            ->assertJsonPath('data.0.image_urls', [
+                route('shared-catalog.image', [$token, $video, $first]),
+                route('shared-catalog.image', [$token, $video, $second]),
+            ])
+            ->assertJsonPath('data.0.cover_url', route('shared-catalog.cover', [$token, $video]));
+        $this->get("/s/{$token}/videos/{$video->id}")
+            ->assertOk()
+            ->assertSee(route('shared-catalog.image', [$token, $video, $first]), false);
+        $this->assertStringContainsString($first->display_path, $this->get("/s/{$token}/videos/{$video->id}/images/{$first->id}")->assertRedirect()->headers->get('Location'));
+        $this->get("/s/{$token}/videos/{$video->id}/images/{$foreign->id}")->assertNotFound();
+    }
+
+    public function test_product_without_video_shows_only_its_images(): void
+    {
+        Storage::fake('s3');
+        Sanctum::actingAs(User::factory()->create());
+        $video = Video::factory()->create(['video_path' => null, 'video_size_bytes' => 0, 'video_file_available' => false]);
+        $image = VideoImage::factory()->for($video)->create();
+        $token = Str::afterLast($this->postJson('/api/catalog-shares')->json('url'), '/');
+
+        $this->getJson("/s/{$token}/videos")
+            ->assertJsonPath('data.0.video_url', null)
+            ->assertJsonPath('data.0.size', null)
+            ->assertJsonPath('data.0.image_urls', [route('shared-catalog.image', [$token, $video, $image])]);
+        $this->get("/s/{$token}/videos/{$video->id}")
+            ->assertOk()
+            ->assertDontSee(route('shared-catalog.media', [$token, $video]), false)
+            ->assertDontSee(' MB</span>', false);
+        $this->get("/s/{$token}/videos/{$video->id}/media")->assertNotFound();
     }
 }
